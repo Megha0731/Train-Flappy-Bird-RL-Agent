@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>Flappy Bird AI</title>
+<style>
+canvas { background: black; display: block; margin: auto; }
+</style>
+</head>
+<body>
+
+<canvas id="game" width="400" height="600"></canvas>
+
+<script>
+let canvas = document.getElementById("game");
+let ctx = canvas.getContext("2d");
+
+let bird = { x: 50, y: 200, velocity: 0 };
+let gravity = 0.5;
+let pipes = [{ x: 400, gapY: 200 }];
+
+function gameLoop() {
+    ctx.clearRect(0,0,400,600);
+
+    // Bird physics
+    bird.velocity += gravity;
+    bird.y += bird.velocity;
+
+    // Draw bird
+    ctx.fillRect(bird.x, bird.y, 20, 20);
+
+    // Pipes
+    pipes.forEach(p => {
+        p.x -= 2;
+
+        ctx.fillRect(p.x, 0, 50, p.gapY - 50);
+        ctx.fillRect(p.x, p.gapY + 50, 50, 600);
+
+        // Collision
+        if (bird.x < p.x+50 && bird.x+20 > p.x) {
+            if (bird.y < p.gapY-50 || bird.y > p.gapY+50) {
+                alert("Game Over");
+                document.location.reload();
+            }
+        }
+    });
+
+    // Add new pipes
+    if (pipes[pipes.length-1].x < 200) {
+        pipes.push({ x: 400, gapY: Math.random()*400+100 });
+    }
+
+    // STATE for AI
+    let state = [
+        bird.y,
+        bird.velocity,
+        pipes[0].x,
+        pipes[0].gapY
+    ];
+
+    // Call AI
+    fetch('/predict', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({state: state})
+    })
+    .then(res => res.json())
+    .then(data => {
+        if (data.action === 1) {
+            bird.velocity = -8; // jump
+        }
+    });
+
+    requestAnimationFrame(gameLoop);
+}
+
+gameLoop();
+</script>
+
+</body>
+</html>
